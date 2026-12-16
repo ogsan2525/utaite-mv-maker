@@ -152,16 +152,16 @@ footer{margin-top:32px;font-size:12px;color:var(--dim);line-height:1.9}
 <div id="sync-controls" style="display:none">
 <div class="card controls">
 <p class="small" style="font-weight:600">タイミング合わせ
-<span class="mono dim" id="offset-label" style="margin-left:6px">ずらし 0.0秒</span>
+<span class="mono dim" id="offset-label" style="margin-left:6px">タイミング調整なし</span>
 </p>
 <p class="hint" id="sync-hint"></p>
 <div class="shift" style="margin-top:10px" role="group" aria-label="歌詞全体のずらし量">
-<button type="button" class="btn mono" data-shift="-1" aria-label="歌詞を1秒早くする">−1</button>
-<button type="button" class="btn mono" data-shift="-0.5" aria-label="歌詞を0.5秒早くする">−0.5</button>
-<button type="button" class="btn mono" data-shift="-0.1" aria-label="歌詞を0.1秒早くする">−0.1</button>
-<button type="button" class="btn mono" data-shift="0.1" aria-label="歌詞を0.1秒遅くする">＋0.1</button>
-<button type="button" class="btn mono" data-shift="0.5" aria-label="歌詞を0.5秒遅くする">＋0.5</button>
-<button type="button" class="btn mono" data-shift="1" aria-label="歌詞を1秒遅くする">＋1</button>
+<button type="button" class="btn mono" data-shift="-1" aria-label="歌詞を1秒早める">−1</button>
+<button type="button" class="btn mono" data-shift="-0.5" aria-label="歌詞を0.5秒早める">−0.5</button>
+<button type="button" class="btn mono" data-shift="-0.1" aria-label="歌詞を0.1秒早める">−0.1</button>
+<button type="button" class="btn mono" data-shift="0.1" aria-label="歌詞を0.1秒遅らせる">＋0.1</button>
+<button type="button" class="btn mono" data-shift="0.5" aria-label="歌詞を0.5秒遅らせる">＋0.5</button>
+<button type="button" class="btn mono" data-shift="1" aria-label="歌詞を1秒遅らせる">＋1</button>
 </div>
 <button type="button" class="btn" id="btn-tap" style="width:100%;margin-top:10px;padding:14px"></button>
 <div id="timer-controls" style="display:none;margin-top:12px">
@@ -204,7 +204,8 @@ var refDuration = 0;
 var busy = null;
 var candidates = null;
 var lines = []; // [{t, end, text, emphasis}]
-var offset = 0; // lyricTime = playbackTime + offset
+var offset = 0; // seconds to delay lyrics: lyricTime = playbackTime - offset
+var appliedDuration = 0, offsetManual = false;
 var curIndex = -2;
 var ytPlayer = null, ytReady = false, ytApiFailed = false;
 var timer = {running:false, startAt:0, base:0};
@@ -737,11 +738,11 @@ var next=entries[i+1]?entries[i+1].t:e.t+4;
 return {t:e.t,end:Math.min(Math.max(next,e.t+0.5),e.t+12),
 text:e.text,emphasis:(freq[e.text]||0)>=2};
 });
-offset=0;curIndex=-2;
+appliedDuration=c.duration||0;offsetManual=false;offset=autoOffset();curIndex=-2;
 $("plain-box").style.display="none";
 $("sync-controls").style.display="";
 updateOffsetLabel();updateTapLabel();updateSyncHint();
-setNotice("歌詞をセットしました（"+lines.length+"行・本家タイミング）。MVを再生すると歌詞が流れます。ズレるときは下のタイミング合わせで調整してください。");
+setNotice("歌詞をセットしました（"+lines.length+"行・本家タイミング）。"+(offset!==0?"MVと歌詞データの長さの差から、歌詞を"+Math.abs(offset).toFixed(1)+"秒"+(offset>0?"遅らせて":"早めて")+"合わせています。":"")+"MVを再生すると歌詞が流れます。ズレるときは下のタイミング合わせで調整してください。");
 }else{
 lines=[];
 $("sync-controls").style.display="none";
@@ -783,7 +784,7 @@ try{
 ytPlayer=new YT.Player("yt-player",{
 videoId:ref.videoId,
 playerVars:{playsinline:1,rel:0},
-events:{onReady:function(){ytReady=true;updateSyncHint();}}
+events:{onReady:function(e){ytReady=true;try{var d=e.target.getDuration();if(d)refDuration=d;}catch(err){} if(appliedDuration&&!offsetManual){offset=autoOffset();updateOffsetLabel();} updateSyncHint();}}
 });
 }catch(e){mountYouTubeFallback();}
 });
@@ -849,8 +850,15 @@ hint.textContent="ニコニコは再生位置を自動で読めないので、�
 else
 hint.textContent="タイマーで歌詞を流します。ズレたら全体ずらしで直してください。";
 }
+function autoOffset(){
+if (!refDuration||!appliedDuration) return 0;
+var d=refDuration-appliedDuration;
+if (Math.abs(d)<0.5||Math.abs(d)>10) return 0;
+return Math.round(d*10)/10;
+}
 function updateOffsetLabel(){
-$("offset-label").textContent="ずらし "+(offset>=0?"+":"")+offset.toFixed(1)+"秒";
+$("offset-label").textContent=offset===0?"タイミング調整なし":
+"歌詞を"+Math.abs(offset).toFixed(1)+"秒"+(offset>0?"遅らせ中":"早め中");
 }
 function nextLineIndex(lyricTime){
 for (var i=0;i<lines.length;i++) if (lines[i].t>lyricTime) return i;
@@ -859,7 +867,7 @@ return -1;
 function updateTapLabel(){
 var btn=$("btn-tap");
 if (!lines.length){btn.textContent="次の行が始まったらタップ";return;}
-var lt=playbackTime()+offset;
+var lt=playbackTime()-offset;
 var ni=nextLineIndex(lt);
 btn.textContent=ni>=0
 ? "次の行「"+lines[ni].text+"」が始まったらタップ"
@@ -904,7 +912,7 @@ requestAnimationFrame(tick);
 if (timer.running||usingTimer())
 $("timer-label").textContent=fmt(playbackTime());
 if (!lines.length) return;
-var lt=playbackTime()+offset;
+var lt=playbackTime()-offset;
 var idx=-1;
 for (var i=0;i<lines.length;i++){
 if (lt>=lines[i].t&&lt<lines[i].end){idx=i;break;}
@@ -934,7 +942,7 @@ $("btn-search").addEventListener("click",function(){searchLyrics();});
 $("btn-self-test").addEventListener("click",runSelfTest);
 Array.prototype.forEach.call(document.querySelectorAll("[data-shift]"),function(b){
 b.addEventListener("click",function(){
-offset=+(offset+Number(b.getAttribute("data-shift"))).toFixed(2);
+offset=+(offset+Number(b.getAttribute("data-shift"))).toFixed(2);offsetManual=true;
 curIndex=-2;updateOffsetLabel();updateTapLabel();
 });
 });
@@ -943,9 +951,9 @@ if (!lines.length) return;
 var now=playbackTime();
 var ni=nextLineIndex(now+offset);
 if (ni<0) return;
-offset=+(lines[ni].t-now).toFixed(2);
+offset=+(now-lines[ni].t).toFixed(2);offsetManual=true;
 curIndex=-2;updateOffsetLabel();updateTapLabel();
-setNotice("「"+lines[ni].text+"」の開始に合わせました（ずらし "+(offset>=0?"+":"")+offset.toFixed(1)+"秒）。");
+setNotice("「"+lines[ni].text+"」の開始に合わせました。");
 });
 $("btn-timer").addEventListener("click",function(){
 if (timer.running){
