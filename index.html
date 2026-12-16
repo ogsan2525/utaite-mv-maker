@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>歌ってみたMVメーカー｜参考MVのタイミングで歌詞が流れる文字PV</title>
+<style>
+:root{
+--bg:#f1eff6; --surface:#ffffff; --surface2:#f6f4fa;
+--text:#1e1a28; --dim:#5d5770; --border:#ddd7ea;
+--accent:#d81b60; --on-accent:#ffffff; --amber:#9a5b00;
+--stage:#17141f; --stage-dim:#8f87a8;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#191622; --surface:#242031; --surface2:#2c2740;
+--text:#f4f1fa; --dim:#b3abc6; --border:#3d3654;
+--accent:#f06292; --on-accent:#2a0e1a; --amber:#ffb454;
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+main{max-width:44rem;margin:0 auto;padding:16px 16px 40px}
+button{font:inherit;cursor:pointer;min-height:44px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{font:inherit}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.hint{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.7}
+.input{width:100%;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+color:var(--text);padding:12px;font-size:16px;min-height:48px}
+.btn{border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);
+padding:10px 16px;font-size:14px;font-weight:500}
+.btn-primary{border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);
+padding:14px 20px;font-size:16px;font-weight:700;width:100%}
+.btn-big{padding:18px 20px;font-size:19px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:16px}
+.step{margin-top:20px}
+.step-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step-num{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex-shrink:0;
+border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:15px}
+h1{font-size:20px;line-height:1.5;margin:0}
+h2{font-size:17px;margin:0}
+p{margin:0}
+.lead{font-size:14px;color:var(--dim);line-height:1.8;margin-top:6px}
+.version{font-size:12px;color:var(--dim);margin-top:8px}
+.search-terms{margin-top:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);
+padding:10px 12px;font-size:13px;line-height:1.8;white-space:pre-line;word-break:break-word}
+.small{font-size:14px;line-height:1.7}
+.dim{color:var(--dim)}
+a{color:var(--accent)}
+.error{color:var(--accent);font-size:14px;font-weight:600;margin-top:10px;line-height:1.7}
+.notice{margin-top:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+padding:10px 12px;font-size:14px;line-height:1.7}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.badge-accent{background:var(--accent);color:var(--on-accent)}
+.badge-plain{border:1px solid var(--border)}
+.list{list-style:none;margin:0;padding:0}
+.list>*+*{margin-top:8px}
+.cand{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{border:1px dashed var(--border);border-radius:12px;padding:18px 16px;
+font-size:14px;line-height:1.8;background:var(--surface)}
+/* player + lyric stage */
+.player{aspect-ratio:16/9;width:100%;background:#000;border-radius:14px;overflow:hidden}
+.player iframe{width:100%;height:100%;border:0;display:block}
+.stage{margin-top:12px;border-radius:14px;background:var(--stage);color:#fff;
+padding:22px 18px;text-align:center;min-height:190px;
+display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden}
+.stage .prev,.stage .next{font-size:15px;color:var(--stage-dim);line-height:1.5;min-height:22px}
+.stage .cur{font-size:clamp(24px,7vw,38px);font-weight:800;line-height:1.45;word-break:break-word}
+.stage .cur.emphasis{color:#ff8fab;font-size:clamp(28px,8.5vw,44px)}
+.stage .cur .ch{opacity:.22;transition:opacity.12s linear}
+.stage .cur .ch.on{opacity:1}
+@keyframes slidein{from{transform:translateX(-26px);opacity:.2}to{transform:none;opacity:1}}
+@keyframes bouncein{0%{transform:translateY(16px) scale(.96)}55%{transform:translateY(-6px) scale(1.02)}100%{transform:none}}
+.stage .cur.slide{animation:slidein.45s ease-out}
+.stage .cur.bounce{animation:bouncein.5s ease-out}
+@media (prefers-reduced-motion: reduce){
+.stage .cur.slide,.stage .cur.bounce{animation:none}
+.stage .cur .ch{transition:none}
+}
+.stage .placeholder{font-size:16px;color:var(--stage-dim);line-height:1.8}
+.progress{height:6px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+.progress>div{height:100%;background:#ff8fab;width:0}
+.controls{margin-top:12px}
+.shift{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.shift button{padding:10px 2px}
+.plain-lines{max-height:50dvh;overflow:auto;border:1px solid var(--border);border-radius:12px;
+background:var(--surface);padding:14px 18px;line-height:2;font-size:16px}
+footer{margin-top:32px;font-size:12px;color:var(--dim);line-height:1.9}
+</style>
+</head>
+<body>
+<main>
+<h1>参考MVのタイミングで、歌詞が流れる文字PV</h1>
+<p class="lead">本家MV（参考MV）のURLを貼ると曲名を調べて、無料の同期歌詞データベース
+<a href="https://lrclib.net" target="_blank" rel="noreferrer">LRCLIB</a>
+から歌詞とタイミングを探します。候補を選ぶと、MVの再生に合わせて歌詞が1行ずつ表示されます。お金はかかりません。参考MVの映像・音・字幕はダウンロードしません。</p>
+
+<section class="step" aria-label="参考MVのURL">
+<div class="step-head"><span class="step-num" aria-hidden="true">1</span><h2>参考MVのURLを貼る</h2></div>
+<label class="label" for="ref-url">YouTube / ニコニコのMVのURL</label>
+<input id="ref-url" class="input" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" />
+<button type="button" class="btn-primary" id="btn-identify" style="margin-top:10px" disabled>このMVから曲名を調べる</button>
+<p class="hint" id="raw-title" style="display:none"></p>
+<p class="error" id="identify-error" role="alert" style="display:none"></p>
+</section>
+
+<section class="step" aria-label="曲名と歌詞検索">
+<div class="step-head"><span class="step-num" aria-hidden="true">2</span><h2>曲名を確認して歌詞を検索</h2></div>
+<div class="grid2">
+<div>
+<label class="label" for="song">曲名（直せます）</label>
+<input id="song" class="input" placeholder="例：夜に駆ける" />
+</div>
+<div>
+<label class="label" for="artist">アーティスト（原曲）</label>
+<input id="artist" class="input" placeholder="例：YOASOBI" />
+</div>
+</div>
+<p class="hint" id="artist-candidates" style="display:none"></p>
+<button type="button" class="btn-primary btn-big" id="btn-search" style="margin-top:12px" disabled>歌詞を検索</button>
+<button type="button" class="btn" id="btn-self-test" style="width:100%;margin-top:8px">通信テスト：夜に駆ける / YOASOBI で検索</button>
+<p class="hint">候補が出ないときは通信テストを押してください。歌詞検索と同じ通信経路で、見つかることが分かっている曲を検索し、結果を表示します。URLから曲名を判定できなくても、曲名・アーティストを手で入れれば検索できます。</p>
+<p class="notice" id="self-test-result" role="status" style="display:none"></p>
+<p class="search-terms" id="search-terms" role="status"></p>
+<p class="error" id="search-error" role="alert" style="display:none"></p>
+<div id="candidates" style="margin-top:14px"></div>
+</section>
+
+<section class="step" id="stage-section" aria-label="MVと歌詞" style="display:none">
+<div class="step-head"><span class="step-num" aria-hidden="true">3</span><h2>MVを再生すると歌詞が流れます</h2></div>
+<div class="player" id="player-box"></div>
+<p class="hint" id="player-note"></p>
+
+<div class="stage" id="stage" aria-live="off">
+<p class="placeholder" id="stage-placeholder">歌詞を選ぶと、ここに本家のタイミングで1行ずつ表示されます。</p>
+<p class="prev" id="line-prev" style="display:none"></p>
+<p class="cur" id="line-cur" style="display:none"></p>
+<p class="next" id="line-next" style="display:none"></p>
+<div class="progress" id="line-progress-wrap" style="display:none"><div id="line-progress"></div></div>
+</div>
+
+<div id="sync-controls" style="display:none">
+<div class="card controls">
+<p class="small" style="font-weight:600">タイミング合わせ
+<span class="mono dim" id="offset-label" style="margin-left:6px">ずらし 0.0秒</span>
+</p>
+<p class="hint" id="sync-hint"></p>
+<div class="shift" style="margin-top:10px" role="group" aria-label="歌詞全体のずらし量">
+<button type="button" class="btn mono" data-shift="-1" aria-label="歌詞を1秒早くする">−1</button>
+<button type="button" class="btn mono" data-shift="-0.5" aria-label="歌詞を0.5秒早くする">−0.5</button>
+<button type="button" class="btn mono" data-shift="-0.1" aria-label="歌詞を0.1秒早くする">−0.1</button>
+<button type="button" class="btn mono" data-shift="0.1" aria-label="歌詞を0.1秒遅くする">＋0.1</button>
+<button type="button" class="btn mono" data-shift="0.5" aria-label="歌詞を0.5秒遅くする">＋0.5</button>
+<button type="button" class="btn mono" data-shift="1" aria-label="歌詞を1秒遅くする">＋1</button>
+</div>
+<button type="button" class="btn" id="btn-tap" style="width:100%;margin-top:10px;padding:14px"></button>
+<div id="timer-controls" style="display:none;margin-top:12px">
+<div class="row">
+<button type="button" class="btn-primary" id="btn-timer" style="flex:1;width:auto">タイマー開始</button>
+<span class="mono" id="timer-label" aria-label="タイマーの経過">0:00.0</span>
+<button type="button" class="btn" id="btn-timer-reset">0に戻す</button>
+</div>
+<p class="hint">動画の再生開始と同時に「タイマー開始」を押してください。一時停止したらタイマーも止めて、再開でまた押します。</p>
+</div>
+</div>
+</div>
+
+<div id="plain-box" style="display:none;margin-top:12px">
+<p class="small dim" style="margin-bottom:8px">この候補はタイミングなしの歌詞だけでした。同期表示はできないので、歌詞全文を表示します。</p>
+<div class="plain-lines" id="plain-lines"></div>
+</div>
+<p class="hint" id="lyric-source" style="display:none"></p>
+</section>
+
+<p class="notice" id="notice" role="status" style="display:none"></p>
+
+<footer>
+<p>歌詞の出典はLRCLIB（利用者が投稿した無料データベース）です。歌詞の権利と投稿先のルールは、公開前に自分で確認してください。このページは各自のブラウザの中だけで動き、入力内容がサーバーに送られることはありません（曲名判定と歌詞検索のために、YouTube／ニコニコ／LRCLIBへ直接問い合わせます）。</p>
+</footer>
+</main>
+<script>
+"use strict";
+/* 公開版：参考MV → 曲名判定 → LRCLIB同期歌詞 → 本家タイミングで歌詞表示。
+すべてブラウザ内。サーバー・APIキー・課金なし。参考メディアは取得しない。 */
+var CLIENT_ID = "utatte-mv-maker (public web page)";
+var $ = function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function mmss(sec){return Math.floor(sec/60)+":"+String(Math.round(sec%60)).padStart(2,"0");}
+function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+Math.floor((s%1)*10);}
+
+var ref = null; // {platform, videoId, url}
+var refDuration = 0;
+var busy = null;
+var candidates = null;
+var lines = []; // [{t, end, text, emphasis}]
+var offset = 0; // lyricTime = playbackTime + offset
+var curIndex = -2;
+var ytPlayer = null, ytReady = false, ytApiFailed = false;
+var timer = {running:false, startAt:0, base:0};
+var artistCandidates = [];
+var lastIdentifyKey = "";
+var cspViolations = [];
+document.addEventListener("securitypolicyviolation",function(e){
+cspViolations.push({
+directive:e.effectiveDirective||e.violatedDirective||"",
+blockedURI:e.blockedURI||"",
+at:Date.now()
+});
+});
+function cspViolationFor(host){
+for (var i=cspViolations.length-1;i>=0;i--){
+var v=cspViolations[i];
+if (Date.now()-v.at>120000) continue;
+if (!host||v.blockedURI.indexOf(host)>=0) return v;
+}
+return null;
+}
+function errorDetail(err){
+if (!err) return "不明なエラー";
+var name=err.causeName||err.name||"Error";
+var message=err.causeMessage||err.message||String(err);
+var detail=name+(message?": "+message:"");
+detail+=err.status?"（HTTP "+err.status+"）":"（HTTP応答なし）";
+return detail;
+}
+function blockedMessage(host,service){
+var v=cspViolationFor(host);
+if (!v) return "";
+return "この画面では外部通信がブロックされています（"+(v.directive||"CSP")+
+(v.blockedURI?" → "+v.blockedURI:"")+"）。"+service+
+"へ接続できないため検索できません。通信環境を確認して、もう一度試してください。";
+}
+
+function setNotice(s){
+var el=$("notice");
+el.style.display=s?"":"none";
+el.textContent=s||"";
+}
+function showError(id,msg){
+var el=$(id);
+el.style.display=msg?"":"none";
+el.textContent=msg||"";
+}
+
+/* ---------- URL parsing / identification ---------- */
+function parseRefUrl(raw){
+var url=String(raw||"").trim();
+var yt=url.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+if (yt) return {platform:"youtube",videoId:yt[1],url:url};
+var nico=url.match(/(?:nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|nm|so)\d+)/);
+if (nico) return {platform:"niconico",videoId:nico[1],url:url};
+return null;
+}
+function cleanTitlePart(t){
+return String(t||"").replace(/【[^】]*】/g," ").replace(/\[[^\]]*\]/g," ")
+.replace(/official\s*(music\s*)?video/gi," ").replace(/\bMV\b|\bPV\b/gi," ")
+.replace(/歌ってみた|cover(ed)?\s*(by)?/gi," ")
+.replace(/\s+/g," ").replace(/^[\s\-–—\/|｜]+|[\s\-–—\/|｜]+$/g,"").trim();
+}
+function cleanAuthorPart(a){
+return String(a||"").replace(/\bofficial\b/gi," ").replace(/公式(チャンネル)?/g," ")
+.replace(/チャンネル$/,"").replace(/\s+/g," ")
+.replace(/^[\s\-–—\/|｜]+|[\s\-–—\/|｜]+$/g,"").trim();
+}
+function splitAuthorParts(author){
+return String(author||"").split(/\s*(?:\/|／|\||｜)\s*/)
+.map(cleanAuthorPart).filter(Boolean);
+}
+function uniqueList(list){
+var seen={},out=[];
+list.forEach(function(x){
+var v=String(x||"").trim(),key=v.toLowerCase();
+if (!v||seen[key]) return;
+seen[key]=1;out.push(v);
+});
+return out;
+}
+function guessSongArtist(rawTitle,author){
+var title=String(rawTitle||"").replace(/\s+/g," ").trim();
+var isCover=/歌ってみた|cover/i.test(title);
+var bracketHints=[];
+var meta=/オリジナル曲|official|music\s*video|\bMV\b|\bPV\b|歌ってみた|cover|inst|off\s*vocal|lyric|試聴|short|full/i;
+title.replace(/【([^】]{1,60})】|\[([^\]]{1,60})\]/g,function(_,a,b){
+var hint=(a||b||"").trim();
+if (hint&&!meta.test(hint)) bracketHints.push(hint);
+return " ";
+});
+var authorParts=splitAuthorParts(author);
+var core=cleanTitlePart(title);
+var song="",coreArtist="";
+var quoted=core.match(/[「『]([^」』]{1,80})[」』]/);
+if (quoted){
+song=quoted[1].trim();
+coreArtist=cleanTitlePart(core.slice(0,quoted.index)+" "+core.slice(quoted.index+quoted[0].length));
+}else{
+var parts=core.split(/\s*(?:\/|／|\||｜| - | – | —)\s*/).filter(Boolean);
+if (parts.length>=2){
+var a=parts[0],b=parts[1];
+var known=authorParts.concat(bracketHints).map(function(x){
+return x.replace(/\s/g,"").toLowerCase();
+});
+var matchesKnown=function(x){
+var key=x.replace(/\s/g,"").toLowerCase();
+return known.some(function(k){return k&&(key.indexOf(k)>=0||k.indexOf(key)>=0);});
+};
+if (matchesKnown(a)){song=b;coreArtist=a;}
+else if (matchesKnown(b)){song=a;coreArtist=b;}
+else{song=a;coreArtist=b;}
+}else{
+song=core;
+}
+}
+var candidates;
+if (/オリジナル曲/.test(title)&&bracketHints.length&&authorParts.length>=2){
+/* 【初音ミク】曲名【オリジナル曲】/「ヨルシカ / n-buna Official」の形。
+   LRCLIBでは作曲者名義（n-buna）や歌唱キャラ名義（初音ミク）で
+   登録されていることが多いので、その順に試す。 */
+candidates=uniqueList(authorParts.slice(1).concat(bracketHints,authorParts.slice(0,1)));
+}else if (isCover){
+/* 歌ってみたの投稿者名で検索しない（原曲アーティスト表記だけ残す） */
+var authorKeys=authorParts.map(function(x){return x.toLowerCase();});
+candidates=uniqueList([coreArtist].concat(bracketHints)).filter(function(x){
+return authorKeys.indexOf(x.toLowerCase())<0;
+});
+}else{
+candidates=uniqueList([coreArtist].concat(authorParts,bracketHints));
+}
+return {song:song,artist:candidates[0]||"",artistCandidates:candidates};
+}
+function renderArtistCandidates(){
+var el=$("artist-candidates");
+if (!artistCandidates.length){el.style.display="none";el.textContent="";return;}
+el.style.display="";
+el.textContent="アーティスト候補："+artistCandidates.join("／")+
+"（検索ではこの順に試し、最後に曲名のみでも探します）";
+}
+function xmlTag(xml,tag){
+var m=xml.match(new RegExp("<"+tag+">([\\s\\S]*?)</"+tag+">"));
+return (m?m[1]:"").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&").trim();
+}
+function fetchWithTimeout(url,opts,ms){
+var ctl=("AbortController" in window)?new AbortController():null;
+var t=ctl?setTimeout(function(){ctl.abort();},ms||20000):null;
+var o=Object.assign({},opts||{});
+if (ctl) o.signal=ctl.signal;
+return fetch(url,o).then(
+function(r){if(t)clearTimeout(t);return r;},
+function(e){if(t)clearTimeout(t);throw e;});
+}
+function refreshButtons(){
+$("btn-identify").disabled=!!busy||!$("ref-url").value.trim();
+$("btn-identify").textContent=busy==="identify"?"曲名を調べ中…":"このMVから曲名を調べる";
+$("btn-search").disabled=!!busy||!$("song").value.trim();
+$("btn-search").textContent=busy==="search"?"歌詞を検索中…":"歌詞を検索";
+$("btn-self-test").disabled=!!busy;
+}
+function identify(){
+var parsed=parseRefUrl($("ref-url").value);
+if (!parsed){
+showError("identify-error","YouTube（youtube.com / youtu.be）かニコニコ（nicovideo.jp/watch/sm…）の動画URLを貼ってください。");
+return;
+}
+ref=parsed;
+var identifyKey=parsed.platform+":"+parsed.videoId;
+if (identifyKey!==lastIdentifyKey){
+/* 前のMVの曲名・アーティストが残って別曲を検索しないよう消す */
+$("song").value="";$("artist").value="";
+artistCandidates=[];renderArtistCandidates();
+candidates=null;lastSearch=null;renderCandidates();
+$("raw-title").style.display="none";
+showError("search-error","");
+}
+lastIdentifyKey=identifyKey;
+busy="identify";showError("identify-error","");refreshButtons();renderSearchTerms();
+mountPlayer();
+var done=function(rawTitle,author,durationSec){
+var guess=guessSongArtist(rawTitle,author);
+if (guess.song) $("song").value=guess.song;
+$("artist").value=guess.artist;
+artistCandidates=guess.artistCandidates||[];
+renderArtistCandidates();
+if (durationSec) refDuration=durationSec;
+var rt=$("raw-title");
+rt.style.display="";rt.textContent="動画タイトル："+rawTitle+"／投稿者："+author;
+busy=null;refreshButtons();renderSearchTerms();
+setNotice("曲名・アーティストを推定しました。違っていたら直してから「歌詞を検索」を押してください。");
+};
+var fail=function(msg){
+busy=null;refreshButtons();renderSearchTerms();
+showError("identify-error",msg);
+if (!$("song").value.trim()) $("song").focus();
+};
+if (parsed.platform==="youtube"){
+var watch="https://www.youtube.com/watch?v="+parsed.videoId;
+fetchWithTimeout("https://www.youtube.com/oembed?url="+encodeURIComponent(watch)+"&format=json")
+.then(function(r){
+if(!r.ok){var e=new Error("YouTube oEmbed");e.status=r.status;throw e;}
+return r.json();
+})
+.then(function(j){done(j.title||"",j.author_name||"",null);})
+.catch(function(err){
+var blocked=blockedMessage("youtube.com","YouTube");
+fail("YouTubeから曲名を判定できませんでした（"+errorDetail(err)+"）。"+
+(blocked?blocked+" ":"")+
+"下の曲名・アーティストを手で入れれば、そのまま歌詞検索できます。");
+});
+}else{
+fetchWithTimeout("https://ext.nicovideo.jp/api/getthumbinfo/"+parsed.videoId)
+.then(function(r){
+if(!r.ok){var e=new Error("ニコニコ動画情報");e.status=r.status;throw e;}
+return r.text();
+})
+.then(function(xml){
+if (xml.indexOf('status="ok"')<0) throw new Error("ニコニコ動画情報が取得できませんでした");
+var len=xmlTag(xml,"length").match(/^(\d+):(\d{2})$/);
+done(xmlTag(xml,"title"),
+xmlTag(xml,"user_nickname")||xmlTag(xml,"ch_name"),
+len?Number(len[1])*60+Number(len[2]):null);
+})
+.catch(function(err){
+var blocked=blockedMessage("nicovideo.jp","ニコニコ");
+fail("ニコニコから曲名を判定できませんでした（"+errorDetail(err)+"）。"+
+(blocked?blocked+" ":"ニコニコの動画情報はブラウザの制限（CORS）で直接読めない場合があります。")+
+"下の曲名・アーティストを手で入れれば、そのまま歌詞検索できます。");
+});
+}
+}
+
+/* ---------- LRCLIB search ---------- */
+/* Browser-direct requests use no custom headers: LRCLIB answers plain GETs
+   with Access-Control-Allow-Origin: *, and custom headers only add a CORS
+   preflight that can fail on some phones/networks. */
+var lastSearch=null; // {track, artist, tried:[], failures:[]}
+function normalizeText(s){
+return String(s||"").normalize("NFKC").replace(/\s+/g," ").trim();
+}
+function cleanTrackName(s){
+var t=normalizeText(s);
+t=t.replace(/【[^】]*】/g," ").replace(/\[[^\]]*\]/g," ");
+t=t.replace(/[（(][^）)]*(?:mv|pv|official|cover|歌ってみた|inst|off vocal)[^）)]*[）)]/gi," ");
+t=t.replace(/\b(?:feat\.?|ft\.?|featuring)\b.*$/i," ");
+t=t.replace(/official\s*(music\s*)?video/gi," ").replace(/\bMV\b|\bPV\b/gi," ");
+t=t.replace(/歌ってみた|cover(ed)?\s*(by)?/gi," ");
+return t.replace(/\s+/g," ").replace(/^[\s\-–—\/|｜]+|[\s\-–—\/|｜]+$/g,"").trim();
+}
+function cleanArtistName(s){
+var a=normalizeText(s);
+a=a.replace(/\s*-\s*topic$/i,"").replace(/\bvevo$/i,"");
+a=a.replace(/\bofficial\b/gi," ").replace(/公式(チャンネル)?/g," ").replace(/チャンネル$/,"");
+a=a.split(/\b(?:feat\.?|ft\.?|featuring)\b/i)[0];
+return a.replace(/\s+/g," ").replace(/^[\s\-–—\/|｜]+|[\s\-–—\/|｜]+$/g,"").trim();
+}
+function buildSearchQueries(track,artist,candidates){
+var queries=[],seen={};
+var add=function(label,params){
+var key=JSON.stringify(params);
+if (seen[key]) return;
+seen[key]=1;queries.push({label:label,params:params});
+};
+var ct=cleanTrackName(track)||track;
+var artists=uniqueList([cleanArtistName(artist)].concat(
+(candidates||[]).map(cleanArtistName)));
+artists.forEach(function(a,i){
+add(i===0?"曲名＋アーティスト":"曲名＋アーティスト候補「"+a+"」",
+{track_name:ct,artist_name:a});
+});
+if (artists.length) add("曲名 アーティスト（あいまい）",{q:ct+" "+artists[0]});
+/* アーティストが間違っていても必ず曲名のみまで到達する */
+add("曲名のみ",{track_name:ct});
+add("曲名のみ（あいまい）",{q:ct});
+if (track&&track!==ct) add("入力した曲名のみ",{q:track});
+return queries;
+}
+function querySummary(q){
+var p=q.params;
+if (p.q) return "q="+p.q;
+return "track_name="+p.track_name+(p.artist_name?" / artist_name="+p.artist_name:"");
+}
+function fetchSearchQuery(q){
+var params=new URLSearchParams();
+Object.keys(q.params).forEach(function(k){params.set(k,q.params[k]);});
+var url="https://lrclib.net/api/search?"+params.toString();
+return fetchWithTimeout(url).then(function(r){
+if (r.status===429){
+var ra=r.headers.get("retry-after");
+var e=new Error("歌詞検索が混み合っています。"+(ra?ra+"秒ほど":"少し")+"待ってからもう一度試してください。");
+e.status=429;throw e;
+}
+if (!r.ok){
+var e2=new Error("歌詞検索のサーバーがエラーを返しました。");
+e2.status=r.status;throw e2;
+}
+return r.json().then(function(rows){
+return {rows:Array.isArray(rows)?rows:[],status:r.status};
+},function(err){
+var e3=new Error("歌詞検索の応答を読み取れませんでした。");
+e3.status=r.status;e3.causeName=err&&err.name;e3.causeMessage=err&&err.message;
+throw e3;
+});
+},function(err){
+var e=new Error(err&&err.name==="AbortError"
+?"歌詞検索がタイムアウトしました。"
+:"歌詞検索のサーバーに接続できませんでした。");
+e.network=true;
+e.causeName=err&&err.name;e.causeMessage=err&&err.message;
+throw e;
+});
+}
+function toCandidate(row){
+return {
+id:typeof row.id==="number"?row.id:0,
+trackName:typeof row.trackName==="string"?row.trackName:"",
+artistName:typeof row.artistName==="string"?row.artistName:"",
+albumName:typeof row.albumName==="string"?row.albumName:null,
+duration:typeof row.duration==="number"?row.duration:null,
+syncedLyrics:(typeof row.syncedLyrics==="string"&&row.syncedLyrics.trim())?row.syncedLyrics:null,
+plainLyrics:(typeof row.plainLyrics==="string"&&row.plainLyrics.trim())?row.plainLyrics:null
+};
+}
+function searchLyrics(options){
+options=options||{};
+var track=normalizeText($("song").value);
+var artist=normalizeText($("artist").value);
+if (!track){showError("search-error","曲名を入れてください。");return;}
+busy="search";showError("search-error","");candidates=null;
+lastSearch={track:track,artist:artist,tried:[],attempts:[],failures:[],rowsSeen:0,
+selfTest:!!options.selfTest};
+renderCandidates();refreshButtons();renderSearchTerms();
+var queries=buildSearchQueries(track,artist,artistCandidates);
+var found=[],seenIds={};
+var step=function(i){
+if (i>=queries.length) return Promise.resolve();
+var q=queries[i];
+lastSearch.tried.push(q.label);renderSearchTerms();
+return fetchSearchQuery(q).then(function(result){
+var rows=result.rows;
+var syncedCount=rows.filter(function(row){
+return typeof row.syncedLyrics==="string"&&row.syncedLyrics.trim();
+}).length;
+lastSearch.attempts.push({label:q.label,summary:querySummary(q),
+status:result.status,rows:rows.length,synced:syncedCount});
+renderSearchTerms();
+rows.forEach(function(row){
+lastSearch.rowsSeen++;
+var c=toCandidate(row);
+if (!(c.syncedLyrics||c.plainLyrics)) return;
+var key=c.id||(c.trackName+"|"+c.artistName+"|"+c.duration);
+if (seenIds[key]) return;
+seenIds[key]=1;found.push(c);
+});
+/* stop early once a timing-synced candidate is in hand;
+   plain-only results keep searching for a synced one */
+if (found.some(function(c){return c.syncedLyrics;})) return;
+return step(i+1);
+},function(err){
+lastSearch.failures.push(err);
+lastSearch.attempts.push({label:q.label,summary:querySummary(q),error:err});
+renderSearchTerms();
+/* 同じ宛先への通信失敗・混雑・サーバーエラーは、条件を変えても
+   直らないのでここで止めて理由を表示する */
+if (err.network||err.status===429||err.status>=500) return;
+return step(i+1);
+});
+};
+step(0).then(function(){
+busy=null;refreshButtons();renderSearchTerms();
+var syncedFound=found.filter(function(c){return c.syncedLyrics;}).length;
+if (found.length){
+found.sort(function(a,b){
+var sa=a.syncedLyrics?0:1,sb=b.syncedLyrics?0:1;
+if (sa!==sb) return sa-sb;
+if (refDuration>0) return Math.abs((a.duration||1e9)-refDuration)-Math.abs((b.duration||1e9)-refDuration);
+return 0;
+});
+candidates=found.slice(0,12);
+renderCandidates();
+if (lastSearch.selfTest){
+var okAttempt=lastSearch.attempts.filter(function(a){return !a.error;})[0];
+setSelfTestResult("通信テスト成功：HTTP "+(okAttempt?okAttempt.status:200)+
+"、候補"+candidates.length+"件（タイミング付き"+syncedFound+"件）。"+
+"この画面からLRCLIBへ接続できています。元の曲で候補が出ない場合は、曲名・アーティストの表記か、データベース未登録が原因です。");
+}
+setNotice("歌詞の候補が"+candidates.length+"件見つかりました。正しいものを選んでください。");
+return;
+}
+candidates=[];
+if (lastSearch.failures.length){
+/* a failed request is not "not found" */
+var f=lastSearch.failures[lastSearch.failures.length-1];
+var blocked=blockedMessage("lrclib.net","LRCLIB");
+renderCandidates();
+showError("search-error","検索に失敗しました（「見つからない」ではありません）。"+
+f.message+"（"+errorDetail(f)+"）"+(blocked?" "+blocked:""));
+if (lastSearch.selfTest){
+setSelfTestResult("通信テスト失敗："+errorDetail(f)+"。"+
+(blocked?blocked:"この画面からLRCLIBへ接続できていません。通信環境を確認してください。"));
+}
+setNotice("");
+}else{
+renderCandidates();
+if (lastSearch.selfTest){
+var lastAttempt=lastSearch.attempts[lastSearch.attempts.length-1];
+setSelfTestResult("通信テスト：HTTP "+(lastAttempt?lastAttempt.status:200)+
+"で応答はありましたが、候補は0件でした。通信経路は動いています。");
+}
+setNotice(lastSearch.rowsSeen>0
+?"この曲の登録はありましたが、歌詞本文が入っている候補がありませんでした。曲名・アーティストの表記を変えて検索してみてください。"
+:"何通りか表記を変えて検索しましたが、歌詞が見つかりませんでした。曲名・アーティストの表記を確認してください。");
+}
+});
+}
+function renderSearchTerms(){
+var el=$("search-terms");
+var track=normalizeText($("song").value);
+var artist=normalizeText($("artist").value);
+var lines=["検索する曲名：「"+(track||"（未入力）")+"」／アーティスト：「"+
+(artist||"（未入力）")+"」（上の欄で直せます）"];
+if (lastSearch&&(track!==lastSearch.track||artist!==lastSearch.artist)){
+lines.push("曲名・アーティストを変更しました。もう一度「歌詞を検索」を押してください。");
+}
+if (lastSearch&&lastSearch.attempts.length){
+lines.push("検索の記録：");
+lastSearch.attempts.forEach(function(a,i){
+if (a.error){
+lines.push((i+1)+". "+a.label+"（"+a.summary+"）：失敗 "+errorDetail(a.error));
+}else{
+lines.push((i+1)+". "+a.label+"（"+a.summary+"）：HTTP "+a.status+"・"+
+a.rows+"件・タイミング付き"+a.synced+"件");
+}
+});
+}else if (busy==="search"){
+lines.push("検索中…");
+}
+el.textContent=lines.join("\n");
+}
+function setSelfTestResult(msg){
+var el=$("self-test-result");
+el.style.display=msg?"":"none";
+el.textContent=msg||"";
+}
+function runSelfTest(){
+$("song").value="夜に駆ける";
+$("artist").value="YOASOBI";
+artistCandidates=["YOASOBI"];
+renderArtistCandidates();
+refreshButtons();renderSearchTerms();
+setSelfTestResult("通信テスト中… LRCLIBへ「夜に駆ける / YOASOBI」を検索しています。");
+searchLyrics({selfTest:true});
+}
+function renderCandidates(){
+var box=$("candidates");
+if (candidates===null){box.innerHTML="";return;}
+if (!candidates.length){
+var ls=lastSearch||{track:$("song").value.trim(),artist:$("artist").value.trim(),tried:[],failures:[],rowsSeen:0};
+var h='<div class="empty">';
+if (ls.failures.length){
+var lf=ls.failures[ls.failures.length-1];
+var blocked=blockedMessage("lrclib.net","LRCLIB");
+h+="<p>歌詞検索に失敗しました（"+esc(errorDetail(lf))+"）。曲が登録されていない、という結果ではありません。"+
+(blocked?esc(blocked):"通信環境を確認して、もう一度試してください。")+"</p>";
+h+='<button type="button" class="btn" id="btn-retry-search" style="margin-top:10px">もう一度検索する</button>';
+}else{
+h+="<p>「"+esc(ls.track)+"」"+(ls.artist?"／"+esc(ls.artist):"")+
+" の歌詞は、表記を変えて"+ls.tried.length+"通り検索してもLRCLIBに見つかりませんでした。"+
+(ls.rowsSeen>0?"曲の登録自体はありましたが、歌詞本文が入っていませんでした。":"")+
+"曲名・アーティストの表記（漢字／カタカナ／英語表記など）を変えて検索してみてください。</p>";
+}
+h+="</div>";
+box.innerHTML=h;
+var rb=$("btn-retry-search");
+if (rb) rb.addEventListener("click",function(){searchLyrics();});
+return;
+}
+var h="<h2 style='font-size:15px;margin-bottom:8px'>候補から正しいものを選んでください（"+candidates.length+"件）</h2>";
+h+='<ul class="list">';
+candidates.forEach(function(c,i){
+var firstLine=(c.plainLyrics||"").split("\n").map(function(l){return l.trim();}).filter(Boolean)[0]||"";
+var diff=(refDuration>0&&c.duration)?Math.round(c.duration-refDuration):null;
+h+='<li class="cand"><div class="row" style="gap:8px"><strong>'+esc(c.trackName)+"</strong>"+
+'<span class="small dim">'+esc(c.artistName)+(c.albumName?"・"+esc(c.albumName):"")+"</span>"+
+'<span class="badge '+(c.syncedLyrics?"badge-accent":"badge-plain")+'">'+
+(c.syncedLyrics?"タイミング付き":"歌詞のみ")+"</span></div>";
+h+='<p class="mono hint">'+(c.duration?"長さ "+mmss(c.duration):"長さ不明")+
+(diff!==null?"（本家との差 "+(diff>=0?"+":"")+diff+"秒）":"")+"</p>";
+if (firstLine) h+='<p class="small dim truncate" style="margin-top:4px">♪ '+esc(firstLine)+"</p>";
+h+='<button type="button" class="btn-primary" data-apply="'+i+'" style="margin-top:10px" aria-label="候補「'+
+esc(c.trackName)+"／"+esc(c.artistName)+'」の歌詞を表示する">この歌詞を表示する</button></li>';
+});
+h+="</ul>";
+box.innerHTML=h;
+Array.prototype.forEach.call(box.querySelectorAll("[data-apply]"),function(b){
+b.addEventListener("click",function(){
+applyCandidate(candidates[Number(b.getAttribute("data-apply"))]);
+});
+});
+}
+
+/* ---------- synced lines ---------- */
+function parseLrc(lrc){
+var entries=[];
+lrc.split("\n").forEach(function(line){
+var tags=Array.from(line.matchAll(/\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/g));
+if (!tags.length) return;
+var text=line.replace(/\[[^\]]*\]/g,"").trim();
+tags.forEach(function(m){
+var frac=m[3]?Number(m[3])/Math.pow(10,m[3].length):0;
+entries.push({t:Number(m[1])*60+Number(m[2])+frac,text:text});
+});
+});
+return entries.sort(function(a,b){return a.t-b.t;});
+}
+function applyCandidate(c){
+$("stage-section").style.display="";
+if (!ref) mountPlayer();
+var src=$("lyric-source");
+src.style.display="";
+src.textContent="歌詞の出典：LRCLIB #"+c.id+"「"+c.trackName+"」/ "+c.artistName+
+(c.syncedLyrics?"（同期歌詞）":"（歌詞のみ）")+"。歌詞の権利と投稿先のルールは公開前に確認してください。";
+if (c.syncedLyrics){
+var entries=parseLrc(c.syncedLyrics).filter(function(e){return e.text;});
+var freq={};
+entries.forEach(function(e){freq[e.text]=(freq[e.text]||0)+1;});
+lines=entries.map(function(e,i){
+var next=entries[i+1]?entries[i+1].t:e.t+4;
+return {t:e.t,end:Math.min(Math.max(next,e.t+0.5),e.t+12),
+text:e.text,emphasis:(freq[e.text]||0)>=2};
+});
+offset=0;curIndex=-2;
+$("plain-box").style.display="none";
+$("sync-controls").style.display="";
+updateOffsetLabel();updateTapLabel();updateSyncHint();
+setNotice("歌詞をセットしました（"+lines.length+"行・本家タイミング）。MVを再生すると歌詞が流れます。ズレるときは下のタイミング合わせで調整してください。");
+}else{
+lines=[];
+$("sync-controls").style.display="none";
+$("plain-box").style.display="";
+$("plain-lines").innerHTML=(c.plainLyrics||"").split("\n")
+.map(function(l){return esc(l)||"&nbsp;";}).join("<br>");
+showStagePlaceholder("タイミング付き歌詞がなかったため、同期表示はできません。下に歌詞全文を表示しています。");
+setNotice("この候補は歌詞のみ（タイミングなし）でした。");
+}
+$("stage-section").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showStagePlaceholder(msg){
+$("stage-placeholder").style.display="";
+$("stage-placeholder").textContent=msg;
+$("line-prev").style.display="none";
+$("line-cur").style.display="none";
+$("line-next").style.display="none";
+$("line-progress-wrap").style.display="none";
+}
+
+/* ---------- player mounting ---------- */
+function mountPlayer(){
+$("stage-section").style.display="";
+var box=$("player-box"),note=$("player-note");
+ytPlayer=null;ytReady=false;
+if (!ref){
+box.innerHTML="";
+note.textContent="参考MVのURLを入れると、ここにMVが表示されます。URLなしでも、下のタイマーで歌詞を流せます。";
+updateSyncHint();
+return;
+}
+if (ref.platform==="youtube"){
+box.innerHTML='<div id="yt-player"></div>';
+note.innerHTML='YouTubeの再生位置に合わせて歌詞を同期します。'+
+'<a href="'+esc(ref.url)+'" target="_blank" rel="noreferrer">元のページで開く</a>';
+loadYouTubeApi(function(){
+if (ytApiFailed){mountYouTubeFallback();return;}
+try{
+ytPlayer=new YT.Player("yt-player",{
+videoId:ref.videoId,
+playerVars:{playsinline:1,rel:0},
+events:{onReady:function(){ytReady=true;updateSyncHint();}}
+});
+}catch(e){mountYouTubeFallback();}
+});
+}else{
+box.innerHTML='<iframe src="https://embed.nicovideo.jp/watch/'+esc(ref.videoId)+
+'" title="参考MV（ニコニコ動画）" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+note.innerHTML='ニコニコの埋め込みからは再生位置を読み取れないため、動画の開始と同時に下のタイマーを押して合わせます。'+
+'<a href="'+esc(ref.url)+'" target="_blank" rel="noreferrer">元のページで開く</a>';
+}
+updateSyncHint();
+}
+function mountYouTubeFallback(){
+ytApiFailed=true;ytPlayer=null;ytReady=false;
+$("player-box").innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+esc(ref.videoId)+
+'" title="参考MV（YouTube）" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+$("player-note").innerHTML='再生位置を自動で読めなかったため、動画の開始と同時に下のタイマーを押して合わせます。'+
+'<a href="'+esc(ref.url)+'" target="_blank" rel="noreferrer">元のページで開く</a>';
+updateSyncHint();
+}
+var ytApiLoading=false,ytApiCallbacks=[];
+function loadYouTubeApi(cb){
+if (window.YT&&window.YT.Player){cb();return;}
+ytApiCallbacks.push(cb);
+if (ytApiLoading) return;
+ytApiLoading=true;
+var prev=window.onYouTubeIframeAPIReady;
+window.onYouTubeIframeAPIReady=function(){
+if (prev) prev();
+ytApiCallbacks.splice(0).forEach(function(f){f();});
+};
+var s=document.createElement("script");
+s.src="https://www.youtube.com/iframe_api";
+s.onerror=function(){
+ytApiFailed=true;
+ytApiCallbacks.splice(0).forEach(function(f){f();});
+};
+document.head.appendChild(s);
+setTimeout(function(){
+if (!(window.YT&&window.YT.Player)&&ytApiCallbacks.length){
+ytApiFailed=true;
+ytApiCallbacks.splice(0).forEach(function(f){f();});
+}
+},8000);
+}
+function usingTimer(){
+return!ref||ref.platform==="niconico"||ytApiFailed||!ytReady;
+}
+function playbackTime(){
+if (ref&&ref.platform==="youtube"&&ytReady&&ytPlayer&&ytPlayer.getCurrentTime){
+try{return ytPlayer.getCurrentTime()||0;}catch(e){/* fall through */}
+}
+return timer.base+(timer.running?(performance.now()-timer.startAt)/1000:0);
+}
+function updateSyncHint(){
+var tc=$("timer-controls");
+if (tc) tc.style.display=usingTimer()?"":"none";
+var hint=$("sync-hint");
+if (!hint) return;
+if (ref&&ref.platform==="youtube"&&ytReady)
+hint.textContent="イントロの長さの違いなどでズレるときは、全体を前後にずらしてください。";
+else if (ref&&ref.platform==="niconico")
+hint.textContent="ニコニコは再生位置を自動で読めないので、タイマーで合わせます。ズレたら全体ずらしで直してください。";
+else
+hint.textContent="タイマーで歌詞を流します。ズレたら全体ずらしで直してください。";
+}
+function updateOffsetLabel(){
+$("offset-label").textContent="ずらし "+(offset>=0?"+":"")+offset.toFixed(1)+"秒";
+}
+function nextLineIndex(lyricTime){
+for (var i=0;i<lines.length;i++) if (lines[i].t>lyricTime) return i;
+return -1;
+}
+function updateTapLabel(){
+var btn=$("btn-tap");
+if (!lines.length){btn.textContent="次の行が始まったらタップ";return;}
+var lt=playbackTime()+offset;
+var ni=nextLineIndex(lt);
+btn.textContent=ni>=0
+? "次の行「"+lines[ni].text+"」が始まったらタップ"
+: "最後の行まで表示済みです";
+btn.disabled=ni<0;
+}
+
+/* ---------- sync loop ---------- */
+function renderLine(idx,progress){
+var prev=$("line-prev"),cur=$("line-cur"),next=$("line-next");
+$("stage-placeholder").style.display="none";
+prev.style.display="";cur.style.display="";next.style.display="";
+$("line-progress-wrap").style.display="";
+if (idx!==curIndex){
+curIndex=idx;
+prev.textContent=idx>0?lines[idx-1].text:"";
+next.textContent=idx>=0&&idx<lines.length-1?lines[idx+1].text
+:(idx<0&&lines.length?"♪ "+lines[0].text:"");
+if (idx>=0){
+var line=lines[idx];
+cur.className="cur"+(line.emphasis?" emphasis":(idx%2?" slide":" bounce"));
+cur.innerHTML=Array.from(line.text).map(function(ch){
+return '<span class="ch">'+esc(ch)+"</span>";
+}).join("");
+}else{
+cur.className="cur";
+cur.innerHTML='<span style="color:var(--stage-dim);font-size:18px">まもなく歌詞が始まります</span>';
+}
+updateTapLabel();
+}
+if (idx>=0){
+var chars=cur.querySelectorAll(".ch");
+var onCount=Math.ceil(chars.length*Math.min(1,progress*1.15));
+chars.forEach(function(el,i){el.classList.toggle("on",i<onCount);});
+$("line-progress").style.width=Math.round(progress*100)+"%";
+}else{
+$("line-progress").style.width="0%";
+}
+}
+function tick(){
+requestAnimationFrame(tick);
+if (timer.running||usingTimer())
+$("timer-label").textContent=fmt(playbackTime());
+if (!lines.length) return;
+var lt=playbackTime()+offset;
+var idx=-1;
+for (var i=0;i<lines.length;i++){
+if (lt>=lines[i].t&&lt<lines[i].end){idx=i;break;}
+if (lt>=lines[i].t) idx=i;
+}
+if (idx>=0&&lt>=lines[idx].end&&idx<lines.length-1&&lt<lines[idx+1].t){
+/* gap between lines: keep previous line shown, fully revealed */
+renderLine(idx,1);
+return;
+}
+var progress=idx>=0
+? Math.min(1,Math.max(0,(lt-lines[idx].t)/Math.max(0.1,lines[idx].end-lines[idx].t)))
+: 0;
+renderLine(idx,progress);
+}
+
+/* ---------- events ---------- */
+$("ref-url").addEventListener("input",refreshButtons);
+$("song").addEventListener("input",function(){refreshButtons();renderSearchTerms();});
+$("artist").addEventListener("input",function(){
+var v=normalizeText($("artist").value);
+artistCandidates=v?[v]:[];
+renderArtistCandidates();refreshButtons();renderSearchTerms();
+});
+$("btn-identify").addEventListener("click",identify);
+$("btn-search").addEventListener("click",function(){searchLyrics();});
+$("btn-self-test").addEventListener("click",runSelfTest);
+Array.prototype.forEach.call(document.querySelectorAll("[data-shift]"),function(b){
+b.addEventListener("click",function(){
+offset=+(offset+Number(b.getAttribute("data-shift"))).toFixed(2);
+curIndex=-2;updateOffsetLabel();updateTapLabel();
+});
+});
+$("btn-tap").addEventListener("click",function(){
+if (!lines.length) return;
+var now=playbackTime();
+var ni=nextLineIndex(now+offset);
+if (ni<0) return;
+offset=+(lines[ni].t-now).toFixed(2);
+curIndex=-2;updateOffsetLabel();updateTapLabel();
+setNotice("「"+lines[ni].text+"」の開始に合わせました（ずらし "+(offset>=0?"+":"")+offset.toFixed(1)+"秒）。");
+});
+$("btn-timer").addEventListener("click",function(){
+if (timer.running){
+timer.base=playbackTime();timer.running=false;
+$("btn-timer").textContent="タイマー再開";
+}else{
+timer.startAt=performance.now();timer.running=true;
+$("btn-timer").textContent="タイマー一時停止";
+}
+updateTapLabel();
+});
+$("btn-timer-reset").addEventListener("click",function(){
+timer={running:false,startAt:0,base:0};
+$("btn-timer").textContent="タイマー開始";
+$("timer-label").textContent="0:00.0";
+curIndex=-2;updateTapLabel();
+});
+refreshButtons();
+renderSearchTerms();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
